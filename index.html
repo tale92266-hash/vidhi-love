@@ -273,7 +273,7 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- Build the word portrait on an offscreen canvas ---------- */
-  var PW = 1280, PH = 1600;               /* portrait canvas (4:5) */
+  var PW = 1600, PH = 2000;               /* portrait canvas (4:5) */
   var portrait = document.createElement("canvas");
   portrait.width = PW; portrait.height = PH;
   var pctx = portrait.getContext("2d");
@@ -295,11 +295,11 @@
        contrast-stretch to separate hair / skin / wall,
        then push saturation so skin / yellow shirt stay vivid */
     function curve(c) {
-      c = 255 * Math.pow(c / 255, 0.70);
-      return Math.max(0, Math.min(255, (c - 128) * 1.24 + 140));
+      c = 255 * Math.pow(c / 255, 0.62);
+      return Math.max(0, Math.min(255, (c - 128) * 1.38 + 132));
     }
     r = curve(r); g = curve(g); b = curve(b);
-    var avg = (r + g + b) / 3, k = 1.45;
+    var avg = (r + g + b) / 3, k = 1.5;
     r = Math.max(0, Math.min(255, avg + (r - avg) * k));
     g = Math.max(0, Math.min(255, avg + (g - avg) * k));
     b = Math.max(0, Math.min(255, avg + (b - avg) * k));
@@ -319,8 +319,8 @@
     function sample(x, y) {
       /* average a small patch around the word centre */
       var r = 0, g = 0, b = 0, n = 0;
-      for (var dy = -4; dy <= 4; dy += 4) {
-        for (var dx = -6; dx <= 6; dx += 6) {
+      for (var dy = -3; dy <= 3; dy += 3) {
+        for (var dx = -5; dx <= 5; dx += 5) {
           var px = Math.max(0, Math.min(PW - 1, (x + dx) | 0));
           var py = Math.max(0, Math.min(PH - 1, (y + dy) | 0));
           var i = (py * PW + px) * 4;
@@ -332,21 +332,23 @@
 
     pctx.fillStyle = "#101016";
     pctx.fillRect(0, 0, PW, PH);
-    /* a whisper of the photo underneath, so eyes / lips / hairline
-       survive between the words when fully zoomed out */
-    pctx.globalAlpha = 0.20;
+    /* a light layer of the photo underneath, brightened, so eyes / nose /
+       lips / sunglasses stay clear between the words when zoomed out */
+    pctx.globalAlpha = 0.48;
+    try { pctx.filter = "brightness(1.14) contrast(1.16) saturate(1.32)"; } catch (e) {}
     pctx.drawImage(img, 0, 0, PW, PH);
+    try { pctx.filter = "none"; } catch (e) {}
     pctx.globalAlpha = 1;
     pctx.textBaseline = "middle";
-    var FONT = 12, ROW = 12.4;
-    pctx.font = "700 " + FONT + "px system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif";
-    try { pctx.letterSpacing = "-0.4px"; } catch (e) {}
+    var FONT = 10.5, ROW = 10.9;
+    pctx.font = "800 " + FONT + "px system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif";
+    try { pctx.letterSpacing = "-0.5px"; } catch (e) {}
 
     var order = seededShuffle(PHRASES, 20270101);
     var pi = 0;                       /* phrase index */
     var tokens = order[0].split(" ");
     var ti = 0;                       /* token index within phrase */
-    var spaceW = pctx.measureText(" ").width + 2.5;
+    var spaceW = pctx.measureText(" ").width + 1.4;
 
     function nextToken() {
       if (ti >= tokens.length) {
@@ -391,7 +393,7 @@
   }
 
   /* ---------- Camera (zoom / pan over the portrait) ---------- */
-  var cam = { scale: 3.2, cx: 0.52, cy: 0.23 };   /* starts zoomed into the face */
+  var cam = { scale: 4.5, cx: 0.52, cy: 0.23 };   /* starts zoomed into the face */
   var tween = null;
 
   function draw() {
@@ -495,7 +497,7 @@
   function startShow() {
     stage.classList.remove("revealed", "show-photo");
     document.getElementById("photoBtn").textContent = "Photo";
-    cam = { scale: 3.2, cx: 0.52, cy: 0.23 };
+    cam = { scale: 4.5, cx: 0.52, cy: 0.23 };
     draw();
     typeCode();
     if (reduced) {
@@ -534,7 +536,7 @@
         var viewW = 1 / cam.scale, viewH = 1 / cam.scale;
         var left = Math.max(0, Math.min(1 - viewW, cam.cx - viewW / 2));
         var top = Math.max(0, Math.min(1 - viewH, cam.cy - viewH / 2));
-        animateCam({ scale: 3.2, cx: left + px * viewW, cy: top + py * viewH }, 900);
+        animateCam({ scale: 4.5, cx: left + px * viewW, cy: top + py * viewH }, 900);
       }
       lastTap = 0;
     } else {
