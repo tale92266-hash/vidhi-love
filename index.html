@@ -47,7 +47,7 @@
     to   { opacity: 1;   transform: scale(1.07); }
   }
   /* twinkling sparkles + drifting music notes, full-page layer */
-  .sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .sky { position: absolute; inset: -26px; overflow: hidden; pointer-events: none; will-change: transform; }
   .sky .spark {
     position: absolute; border-radius: 50%;
     background: #ffd7e8;
@@ -104,6 +104,7 @@
 
   /* ---------- Portrait stage ---------- */
   .stage-wrap {
+    perspective: 950px;
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -117,7 +118,8 @@
     background: #101016;
     box-shadow: 0 18px 50px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08),
                 0 0 44px rgba(236,72,153,.14);
-    touch-action: manipulation;
+    touch-action: none;
+    will-change: transform;
   }
   .stage canvas, .stage img.photo {
     position: absolute; inset: 0;
@@ -253,12 +255,87 @@
   }
   @keyframes blink { 50% { opacity: 0; } }
 
+
+  /* falling rose petals in the background */
+  .sky .petal {
+    position: absolute; top: -44px;
+    border-radius: 92% 5px 92% 5px;
+    background: radial-gradient(circle at 32% 30%, #ffe0ec, #fb8fb3 55%, #e11d63 105%);
+    box-shadow: 0 2px 10px rgba(225,29,99,.35);
+    animation: petal-fall linear infinite;
+  }
+  @keyframes petal-fall {
+    0%   { transform: translate3d(0,-6vh,0) rotate(0deg); opacity: 0; }
+    8%   { opacity: var(--po, .8); }
+    28%  { transform: translate3d(var(--sway), 30vh, 0) rotate(150deg); }
+    52%  { transform: translate3d(calc(var(--sway) * -0.75), 57vh, 0) rotate(235deg); }
+    76%  { transform: translate3d(calc(var(--sway) * 0.55), 84vh, 0) rotate(305deg); opacity: var(--po, .8); }
+    100% { transform: translate3d(calc(var(--sway) * -0.3), 114vh, 0) rotate(375deg); opacity: 0; }
+  }
+  /* big beating heart on long-press */
+  .big-heart {
+    position: absolute; left: 50%; top: 46%; z-index: 4;
+    transform: translate(-50%,-50%) scale(.55);
+    font-size: clamp(104px, 34vw, 168px); line-height: 1;
+    color: #fb2c5d;
+    text-shadow: 0 0 26px rgba(251,44,93,.85), 0 0 70px rgba(244,114,182,.7), 0 6px 24px rgba(0,0,0,.45);
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s ease, transform .28s ease;
+  }
+  .big-heart::before {
+    content: ""; position: absolute; inset: -16% -22%;
+    border: 2px solid rgba(251,113,133,.75); border-radius: 50%;
+    opacity: 0;
+  }
+  .big-heart.show { opacity: 1; transform: translate(-50%,-50%) scale(1); animation: heartbeat .92s ease-in-out infinite; }
+  .big-heart.show::before { animation: heart-ring .92s ease-out infinite; }
+  @keyframes heartbeat {
+    0%, 100% { transform: translate(-50%,-50%) scale(1); }
+    18% { transform: translate(-50%,-50%) scale(1.16); }
+    36% { transform: translate(-50%,-50%) scale(1.02); }
+    52% { transform: translate(-50%,-50%) scale(1.12); }
+  }
+  @keyframes heart-ring {
+    0% { opacity: .85; transform: scale(.72); }
+    100% { opacity: 0; transform: scale(1.45); }
+  }
+  /* fireworks over everything at the end */
+  #fireworks { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+  /* 60-languages ticker along the bottom */
+  .ticker {
+    position: relative; z-index: 1;
+    flex: 0 0 auto; margin-top: 10px;
+    display: flex; align-items: center; gap: 10px;
+    min-height: 36px; padding: 6px 14px;
+    background: rgba(20,20,29,.82);
+    border: 1px solid rgba(244,114,182,.28);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45), inset 0 0 18px rgba(236,72,153,.08);
+    overflow: hidden;
+  }
+  .ticker .t-heart { color: #fb7185; font-size: 13px; flex: 0 0 auto; animation: ticker-pulse 1.7s ease-in-out infinite; }
+  @keyframes ticker-pulse { 0%,100% { transform: scale(1); } 30% { transform: scale(1.35); } }
+  .ticker .t-phrase {
+    flex: 1 1 auto; min-width: 0; text-align: center;
+    font-size: clamp(13px, 3.9vw, 16px); font-weight: 600; color: #ffe4ef;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: opacity .26s ease, transform .26s ease;
+  }
+  .ticker .t-phrase.swap { opacity: 0; transform: translateY(8px); }
+  .ticker .t-lang { flex: 0 0 auto; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #c9a7bd; }
+  .ticker .t-count {
+    flex: 0 0 auto; font-size: 11.5px; color: #fb9ec0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .hearts span { animation: none; opacity: 0; }
     .cursor { animation: none; }
     .glow, h1, .sky .spark, .sky .note { animation: none; }
     .sky .note, .confetti { display: none; }
     .forever { transition: none; }
+    .sky .petal, #fireworks { display: none; }
+    .big-heart.show, .ticker .t-heart { animation: none; }
   }
 </style>
 </head>
@@ -266,6 +343,7 @@
 <div class="app">
   <div class="glow"></div>
   <div class="sky" id="sky"></div>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
   <header>
     <h1>I LOVE YOU</h1>
     <div class="subtitle">in <b>60</b> languages &middot; for Vidhi</div>
@@ -278,7 +356,8 @@
       <div class="hearts" id="hearts"></div>
       <div class="confetti" id="confetti"></div>
       <div class="forever">For Vidhi, forever &#9829;</div>
-      <div class="hint">Tap for hearts &middot; double-tap to zoom</div>
+      <div class="big-heart" id="bigHeart" aria-hidden="true">&#9829;</div>
+      <div class="hint">Drag for waves &middot; hold for my heart &middot; double-tap to zoom</div>
     </div>
   </div>
 
@@ -291,6 +370,13 @@
     </div>
     <div class="code" id="code"></div>
   </section>
+
+  <div class="ticker" aria-label="I love you in 60 languages">
+    <span class="t-heart">&#9829;</span>
+    <span class="t-phrase" id="tickerPhrase">I love you</span>
+    <span class="t-lang" id="tickerLang">English</span>
+    <span class="t-count" id="tickerCount">1/60</span>
+  </div>
 </div>
 
 <script>
@@ -503,7 +589,22 @@
     var sy = Math.max(0, Math.min(PH - viewH, cam.cy * PH - viewH / 2));
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(portrait, sx, sy, viewW, viewH, 0, 0, cw, ch);
+    if (typeof waveAmp !== "undefined" && waveAmp > 0.35) {
+      /* drag ripple: draw the portrait in strips, each shifted by a sine
+         wave that is strongest near the finger's row */
+      ctx.fillStyle = "#101016";
+      ctx.fillRect(0, 0, cw, ch);
+      var strips = 52, dprK = cw / Math.max(1, stage.clientWidth);
+      for (var si2 = 0; si2 < strips; si2++) {
+        var frac = si2 / strips;
+        var env = Math.exp(-Math.pow(frac - waveY, 2) / 0.045) * 0.85 + 0.15;
+        var off = Math.sin(frac * 15 - wavePhase) * waveAmp * env * dprK;
+        ctx.drawImage(portrait, sx, sy + viewH * frac, viewW, viewH / strips + 1,
+                      off, ch * frac, cw, ch / strips + 1);
+      }
+    } else {
+      ctx.drawImage(portrait, sx, sy, viewW, viewH, 0, 0, cw, ch);
+    }
   }
 
   function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -608,6 +709,7 @@
       animateCam({ scale: 1, cx: 0.5, cy: 0.5 }, 7200, function () {
         stage.classList.add("revealed");
         confettiHearts();
+        launchFireworks();
       });
     }, 1100);
   }
@@ -661,9 +763,71 @@
     }
   }
 
-  /* double-tap / double-click: zoom into that spot, tap again to come back */
+  /* drag = ripple through the words, long-press = beating heart,
+     tap = heart burst, double-tap = zoom into that spot / back out */
   var lastTap = 0;
+  var press = null, pressTimer = null, lastTrail = 0;
+  var bigHeart = document.getElementById("bigHeart");
+
+  stage.addEventListener("pointerdown", function (e) {
+    requestGyro();
+    press = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY,
+              moved: 0, long: false, id: e.pointerId };
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    if (pressTimer) clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () {
+      if (press && press.moved < 12) {
+        press.long = true;
+        bigHeart.classList.add("show");
+        if (navigator.vibrate) navigator.vibrate([45, 60, 45]);
+        heartBurst(press.x, press.y);
+      }
+    }, 540);
+  });
+
+  stage.addEventListener("pointermove", function (e) {
+    if (!press || e.pointerId !== press.id) return;
+    var dx = e.clientX - press.lx, dy = e.clientY - press.ly;
+    press.moved += Math.abs(dx) + Math.abs(dy);
+    press.lx = e.clientX; press.ly = e.clientY;
+    if (press.moved > 12) {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+      bigHeart.classList.remove("show");
+      var r = stage.getBoundingClientRect();
+      kickWave(Math.min(15, Math.abs(dx) * 0.6 + Math.abs(dy) * 0.3 + 1.5),
+               Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
+      var now = Date.now();
+      if (now - lastTrail > 90 && !reduced) {
+        lastTrail = now;
+        var t = document.createElement("span");
+        t.className = "burst-heart";
+        t.textContent = "\u2665";
+        t.style.left = (e.clientX - r.left) + "px";
+        t.style.top = (e.clientY - r.top) + "px";
+        t.style.fontSize = (10 + Math.random() * 9) + "px";
+        t.style.color = HEART_COLORS[(Math.random() * HEART_COLORS.length) | 0];
+        t.style.setProperty("--dx", ((Math.random() * 36) - 18) + "px");
+        t.style.setProperty("--dy", (-34 - Math.random() * 30) + "px");
+        t.style.setProperty("--rot", ((Math.random() * 50) - 25) + "deg");
+        stage.appendChild(t);
+        (function (el) { setTimeout(function () { el.remove(); }, 1000); })(t);
+      }
+    }
+  });
+
+  function endPress(e, cancelled) {
+    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    bigHeart.classList.remove("show");
+    if (!press) return null;
+    var was = press;
+    press = null;
+    if (cancelled || was.long || was.moved > 12) return null;
+    return was;
+  }
+  stage.addEventListener("pointercancel", function (e) { endPress(e, true); });
+
   stage.addEventListener("pointerup", function (e) {
+    if (!endPress(e, false)) return;
     heartBurst(e.clientX, e.clientY);
     var now = Date.now();
     if (now - lastTap < 320 && !tween) {
@@ -722,6 +886,178 @@
     note.style.animationDelay = (Math.random() * 12) + "s";
     sky.appendChild(note);
   }
+
+
+  /* ---------- Drag ripple through the words ---------- */
+  var waveAmp = 0, wavePhase = 0, waveY = 0.5, waveRAF = null;
+  function kickWave(amount, yFrac) {
+    if (reduced) return;
+    waveAmp = Math.min(26, waveAmp + amount);
+    waveY = yFrac;
+    if (!waveRAF) {
+      var step = function () {
+        wavePhase += 0.42;
+        waveAmp *= 0.93;
+        draw();
+        if (waveAmp > 0.4) waveRAF = requestAnimationFrame(step);
+        else { waveAmp = 0; waveRAF = null; draw(); }
+      };
+      waveRAF = requestAnimationFrame(step);
+    }
+  }
+
+  /* ---------- Tilt parallax (gyroscope + mouse) ---------- */
+  var tiltTarget = { rx: 0, ry: 0 }, tiltCur = { rx: 0, ry: 0 };
+  var gyroAsked = false;
+  function requestGyro() {
+    if (gyroAsked || reduced) return;
+    gyroAsked = true;
+    try {
+      if (typeof DeviceOrientationEvent !== "undefined" &&
+          typeof DeviceOrientationEvent.requestPermission === "function") {
+        DeviceOrientationEvent.requestPermission().catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function clamp(v, m) { return Math.max(-m, Math.min(m, v)); }
+  if (!reduced && typeof DeviceOrientationEvent !== "undefined") {
+    window.addEventListener("deviceorientation", function (e) {
+      if (e.gamma === null || e.beta === null) return;
+      tiltTarget.ry = clamp(e.gamma / 6.5, 6);
+      tiltTarget.rx = clamp(-(e.beta - 42) / 6.5, 5);
+    });
+  }
+  if (!reduced) {
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      tiltTarget.ry = ((e.clientX / window.innerWidth) - 0.5) * 7;
+      tiltTarget.rx = -((e.clientY / window.innerHeight) - 0.5) * 5.5;
+    });
+    (function tiltLoop() {
+      tiltCur.rx += (tiltTarget.rx - tiltCur.rx) * 0.07;
+      tiltCur.ry += (tiltTarget.ry - tiltCur.ry) * 0.07;
+      stage.style.transform =
+        "rotateX(" + tiltCur.rx.toFixed(3) + "deg) rotateY(" + tiltCur.ry.toFixed(3) +
+        "deg) translate3d(" + (tiltCur.ry * 1.1).toFixed(2) + "px," +
+        (-tiltCur.rx * 1.1).toFixed(2) + "px,0)";
+      sky.style.transform =
+        "translate3d(" + (-tiltCur.ry * 2.4).toFixed(2) + "px," +
+        (tiltCur.rx * 2.0).toFixed(2) + "px,0)";
+      requestAnimationFrame(tiltLoop);
+    })();
+  }
+
+  /* ---------- Falling rose petals ---------- */
+  if (!reduced) {
+    var PETAL_BG = [
+      "radial-gradient(circle at 32% 30%, #ffe0ec, #fb8fb3 55%, #e11d63 105%)",
+      "radial-gradient(circle at 32% 30%, #ffd7e8, #f472b6 55%, #be185d 105%)",
+      "radial-gradient(circle at 32% 30%, #fff1f2, #fda4af 55%, #f43f5e 105%)"
+    ];
+    for (var pt = 0; pt < 17; pt++) {
+      var petal = document.createElement("span");
+      petal.className = "petal";
+      var pw2 = 10 + Math.random() * 11;
+      petal.style.width = pw2 + "px";
+      petal.style.height = (pw2 * 1.25) + "px";
+      petal.style.left = (Math.random() * 100) + "%";
+      petal.style.background = PETAL_BG[pt % PETAL_BG.length];
+      petal.style.setProperty("--sway", ((Math.random() * 110) - 55) + "px");
+      petal.style.setProperty("--po", (0.5 + Math.random() * 0.4).toFixed(2));
+      var dur = 10 + Math.random() * 8;
+      petal.style.animationDuration = dur + "s";
+      petal.style.animationDelay = (-Math.random() * dur) + "s";
+      sky.appendChild(petal);
+    }
+  }
+
+  /* ---------- 60-languages ticker ---------- */
+  var LANGS = ["English","Hindi","Urdu","Spanish","French","German","Italian","Portuguese",
+    "Russian","Japanese","Korean","Chinese","Arabic","Bengali","Tamil","Telugu","Punjabi",
+    "Marathi","Gujarati","Kannada","Malayalam","Thai","Vietnamese","Indonesian","Turkish",
+    "Polish","Dutch","Swedish","Greek","Hebrew","Persian","Nepali","Sinhala","Ukrainian",
+    "Romanian","Hungarian","Czech","Slovak","Croatian","Serbian","Bulgarian","Finnish",
+    "Norwegian","Danish","Irish","Welsh","Swahili","Filipino","Malay","Burmese","Khmer",
+    "Lao","Amharic","Armenian","Georgian","Azerbaijani","Kazakh","Uzbek","Pashto","Odia"];
+  var tickerPhrase = document.getElementById("tickerPhrase");
+  var tickerLang = document.getElementById("tickerLang");
+  var tickerCount = document.getElementById("tickerCount");
+  var tickIdx = 0;
+  setInterval(function () {
+    tickerPhrase.classList.add("swap");
+    setTimeout(function () {
+      tickIdx = (tickIdx + 1) % PHRASES.length;
+      tickerPhrase.textContent = PHRASES[tickIdx];
+      tickerLang.textContent = LANGS[tickIdx] || "";
+      tickerCount.textContent = (tickIdx + 1) + "/" + PHRASES.length;
+      tickerPhrase.classList.remove("swap");
+    }, 270);
+  }, 1750);
+
+  /* ---------- Fireworks finale ---------- */
+  var fwCanvas = document.getElementById("fireworks");
+  var fwCtx = fwCanvas.getContext("2d");
+  var fwParts = [], fwRAF = null;
+  function sizeFireworks() {
+    var app = document.querySelector(".app");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fwCanvas.width = Math.round(app.clientWidth * dpr);
+    fwCanvas.height = Math.round(app.clientHeight * dpr);
+    fwCanvas.style.width = app.clientWidth + "px";
+    fwCanvas.style.height = app.clientHeight + "px";
+  }
+  function fwBurst(x, y) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var colors = ["#fb7185", "#f472b6", "#fda4af", "#e879f9", "#fbbf24", "#ffffff"];
+    var color = colors[(Math.random() * colors.length) | 0];
+    for (var i = 0; i < 78; i++) {
+      var ang = (i / 78) * Math.PI * 2 + Math.random() * 0.12;
+      var speed = (1.6 + Math.random() * 3.6) * dpr;
+      fwParts.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed - 0.6 * dpr,
+        life: 1, decay: 0.008 + Math.random() * 0.01,
+        size: (1.4 + Math.random() * 2.2) * dpr,
+        color: Math.random() < 0.22 ? "#ffffff" : color
+      });
+    }
+  }
+  function fwLoop() {
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    fwCtx.globalCompositeOperation = "lighter";
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fwParts = fwParts.filter(function (q) { return q.life > 0; });
+    for (var i = 0; i < fwParts.length; i++) {
+      var q = fwParts[i];
+      q.x += q.vx; q.y += q.vy;
+      q.vy += 0.045 * dpr;
+      q.vx *= 0.985; q.vy *= 0.99;
+      q.life -= q.decay;
+      fwCtx.globalAlpha = Math.max(0, q.life);
+      fwCtx.fillStyle = q.color;
+      fwCtx.beginPath();
+      fwCtx.arc(q.x, q.y, q.size * q.life + 0.4, 0, Math.PI * 2);
+      fwCtx.fill();
+    }
+    fwCtx.globalAlpha = 1;
+    if (fwParts.length) fwRAF = requestAnimationFrame(fwLoop);
+    else { fwRAF = null; fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height); }
+  }
+  function launchFireworks() {
+    if (reduced) return;
+    sizeFireworks();
+    var W = fwCanvas.width, H = fwCanvas.height;
+    for (var b = 0; b < 8; b++) {
+      (function (delay) {
+        setTimeout(function () {
+          fwBurst(W * (0.14 + Math.random() * 0.72), H * (0.14 + Math.random() * 0.34));
+          if (!fwRAF) fwRAF = requestAnimationFrame(fwLoop);
+        }, delay);
+      })(b * 380 + Math.random() * 160);
+    }
+  }
+  window.addEventListener("resize", sizeFireworks);
+  sizeFireworks();
 
   window.addEventListener("resize", fit);
   fit();
